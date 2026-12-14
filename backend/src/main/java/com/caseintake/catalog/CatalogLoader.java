@@ -33,7 +33,7 @@ public class CatalogLoader {
         return parse(root, path.toString());
     }
 
-    Catalog parse(JsonNode root, String source) {
+    public Catalog parse(JsonNode root, String source) {
         String version = requiredText(root, "catalog_version", source);
 
         Map<String, String> statuses = new LinkedHashMap<>();
