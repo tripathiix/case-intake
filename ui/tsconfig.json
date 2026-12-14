@@ -1,0 +1,5 @@
+{
+  // `npx tsc --noEmit` checks the app sources with the app settings.
+  "extends": "./tsconfig.app.json",
+  "include": ["src"]
+}

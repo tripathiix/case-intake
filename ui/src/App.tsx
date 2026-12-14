@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api } from './api';
+import type { Catalog, DocumentDetail, DocumentSummary } from './types';
+import { orderedFields, spansOf } from './review';
+import { DocumentList } from './components/DocumentList';
+import { DocumentView } from './components/DocumentView';
+import { FieldPanel } from './components/FieldPanel';
+import { ErrorState, Loading, NoCase, NotProcessed } from './components/States';
+
+type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
+
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export default function App() {
+  const [boot, setBoot] = useState<Load<{ catalog: Catalog; documents: DocumentSummary[] }>>({ state: 'loading' });
+  const [docId, setDocId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<Load<DocumentDetail>>({ state: 'loading' });
+  const [caseIndex, setCaseIndex] = useState(0);
+  const [fieldId, setFieldId] = useState<string | null>(null);
+  const [attentionOnly, setAttentionOnly] = useState(false);
+  /** Reviewer edits, kept in the browser for this session: document:case -> field -> value. */
+  const [edits, setEdits] = useState<Record<string, Record<string, unknown>>>({});
+
+  const loadBoot = useCallback(() => {
+    setBoot({ state: 'loading' });
+    Promise.all([api.catalog(), api.documents()])
+      .then(([catalog, documents]) => {
+        setBoot({ state: 'ready', data: { catalog, documents } });
+        setDocId((current) => current ?? documents[0]?.id ?? null);
+      })
+      .catch((e) => setBoot({ state: 'error', message: errorMessage(e) }));
+  }, []);
+
+  const loadDetail = useCallback((id: string) => {
+    setDetail({ state: 'loading' });
+    api.document(id)
+      .then((data) => setDetail({ state: 'ready', data }))
+      .catch((e) => setDetail({ state: 'error', message: errorMessage(e) }));
+  }, []);
+
+  useEffect(loadBoot, [loadBoot]);
+  useEffect(() => {
+    if (!docId) return;
+    setCaseIndex(0);
+    setFieldId(null);
+    loadDetail(docId);
+  }, [docId, loadDetail]);
+
+  const catalog = boot.state === 'ready' ? boot.data.catalog : null;
+  const doc = detail.state === 'ready' ? detail.data : null;
+  const cases = doc?.extraction?.cases ?? [];
+  const current = cases[caseIndex];
+  const fields = useMemo(() => (catalog ? orderedFields(catalog) : []), [catalog]);
+  const spans = useMemo(() => (doc?.text && current ? spansOf(doc.text, current.fields) : []), [doc, current]);
+  const editKey = `${docId}:${caseIndex}`;
+
+  // Keyboard: j / ArrowDown next field, k / ArrowUp previous. Ignored while typing in a control.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('input, select, textarea') || !current || fields.length === 0) return;
+      const step = e.key === 'j' || e.key === 'ArrowDown' ? 1 : e.key === 'k' || e.key === 'ArrowUp' ? -1 : 0;
+      if (step === 0) return;
+      e.preventDefault();
+      const at = fields.findIndex((f) => f.id === fieldId);
+      const next = at < 0 ? (step > 0 ? 0 : fields.length - 1) : Math.min(fields.length - 1, Math.max(0, at + step));
+      setFieldId(fields[next].id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [current, fields, fieldId]);
+
+  if (boot.state === 'loading') return <div className="app-state"><Loading label="Loading documents" /></div>;
+  if (boot.state === 'error') return <div className="app-state"><ErrorState message={boot.message} onRetry={loadBoot} /></div>;
+
+  const labelOf = (id: string) => catalog!.fields.find((f) => f.id === id)?.label ?? id;
+
+  return (
+    <div className="app">
+      <aside className="rail">
+        <header className="brand">
+          <span className="brand-mark" aria-hidden>◆</span>
+          <span>Case review</span>
+          <span className="brand-meta">catalog {catalog!.catalog_version}</span>
+        </header>
+        <DocumentList documents={boot.data.documents} selectedId={docId} onSelect={setDocId} />
+      </aside>
+
+      <main className="workspace">
+        {detail.state === 'loading' && <Loading label="Loading document" />}
+        {detail.state === 'error' && <ErrorState message={detail.message} onRetry={() => docId && loadDetail(docId)} />}
+        {doc && (
+          <>
+            <header className="doc-header">
+              <div>
+                <h1>{doc.title}</h1>
+                <p className="doc-meta">
+                  {doc.id}
+                  {doc.extraction?.model && <> · extracted by {doc.extraction.model}</>}
+                  {doc.extraction?.flags?.map((f) => <span key={f} className="flag">{f.replaceAll('_', ' ')}</span>)}
+                </p>
+              </div>
+              {cases.length > 1 && (
+                <div className="case-tabs" role="tablist" aria-label="Cases">
+                  {cases.map((c, i) => (
+                    <button key={c.case_index} type="button" role="tab" aria-selected={i === caseIndex}
+                            className="case-tab" onClick={() => { setCaseIndex(i); setFieldId(null); }}>
+                      {c.label ?? `Case ${i + 1}`}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </header>
+
+            <div className="panes">
+              <div className="pane pane-doc">
+                {doc.text !== null
+                  ? <DocumentView text={doc.text} spans={spans} selectedFieldId={fieldId} fieldLabel={labelOf} onSelectField={setFieldId} />
+                  : <p className="muted pad">This document has no text layer.</p>}
+              </div>
+              <div className="pane pane-fields">
+                {!doc.extraction && <NotProcessed />}
+                {doc.extraction && !current && <NoCase flags={doc.extraction.flags ?? []} unsupported={doc.text === null} />}
+                {current && (
+                  <FieldPanel catalog={catalog!} caseResult={current} selectedFieldId={fieldId}
+                              attentionOnly={attentionOnly} edits={edits[editKey] ?? {}}
+                              onToggleAttention={() => setAttentionOnly((v) => !v)}
+                              onSelect={setFieldId}
+                              onEdit={(id, value) => setEdits((all) => ({ ...all, [editKey]: { ...all[editKey], [id]: value } }))} />
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
