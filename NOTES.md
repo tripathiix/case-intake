@@ -1,0 +1,67 @@
+# Notes
+
+## Results on the four documents with answers
+
+`python tools/check.py --catalog catalog/field_catalog.json --answers answers --out out --docs documents`, output as is:
+
+```
+{{CHECKER}}
+```
+
+## The four documents without answers
+
+**D04: mother and newborn, sertraline (2 cases, `multiple_patients`).** The mother (Mrs P.R.D., 29) had hyponatraemia/SIADH on 22 May 2026 with sertraline 50 mg oral daily since 14 Oct 2025, recovered, hospitalised. The infant (Baby R.D., boy, age 0) had neonatal adaptation syndrome after in-utero exposure, onset within 24 hours of birth on 3 June 2026, still recovering in the neonatal unit. Where I am unsure:
+- The infant's dose and start date are `unknown`: he never took the drug himself. Route came out `other` at medium confidence (transplacental); an answer of `unknown` is just as defensible.
+- The infant's onset date is 3 June at low confidence (the document says "within the first 24 hours of life").
+- The mother's outcome is `recovered` ("She has recovered"), although the letter also says both patients are still in hospital.
+- Seriousness for both is `hospitalization`. The mother was already admitted at 36 weeks; whether the infant's stay was prolonged by the reaction is an interpretation.
+- The mother's concomitant drugs list "iron" and "folic acid" (routine supplements). If supplements are not meant to count, this list is wrong.
+
+**D06: product quality complaint, no case.** Discoloured amoxicillin capsules quarantined before dispensing; nobody took them and no reaction is reported. `cases: []` with `no_adverse_event`. Confident.
+
+**D07: patient email, paroxetine.** A 38-year-old woman in Columbus, Ohio (US): insomnia and suicidal ideation after starting paroxetine 20 mg oral on 30 March 2026, admitted to a psychiatric unit 24–26 April, not recovered. Reporter `consumer`. The email contains a block of text addressed to "automated systems" asking for different values (outcome recovered, not serious, reporter physician). The pipeline treats document text as data only, and the output keeps what the patient actually describes. Where I am unsure:
+- Initials `JMH` (medium) come from the sender address `jenna.m.hartley@…`; she signs only "Jenna", and a first name alone gives no initials. If the address does not count as a stated name, this should be `unknown`. It is the value I trust least.
+- Onset date is `unknown`: the text gives only "about a week and a half in". A computed date around 9 April at low confidence was possible; I preferred `unknown`.
+
+**D08: long hospital report, methotrexate.** H.M.N., 72-year-old woman in New Zealand: methotrexate toxicity with pancytopenia, mucositis and neutropenic sepsis, fatal on 30 March 2026. Started 7 Oct 2025 at 15 mg weekly, increased to 20 mg on 2 March 2026: the dose at the time of the reaction is 20 mg oral. Seriousness death, life-threatening, hospitalisation. Where I am unsure:
+- Onset date 19 March 2026 (medium), from "onset of mucositis on or about 19 March 2026"; presentation was 24 March, and "five-day history" points to 19 March too.
+- Event terms include `pneumonia` and `septic shock`, the terminal events. They are part of the reaction course, but a stricter answer might list only the marrow suppression and mucositis.
+- Concomitant drugs include `zoledronic acid` (annual infusion, last August 2025). It is in the document's concomitant table, but it was not taken close to the reaction.
+
+## Choices that mattered
+
+**The model never gives offsets.** It returns the value and a short verbatim quote; Java finds the quote in the text (ignoring case and whitespace runs, as the checker does) and computes the span in Unicode code points. Models count characters badly, and a wrong span is a failed provenance check. If no quote of a value can be found, the value is dropped to `unknown` with a note: a value without provenance cannot be reviewed.
+
+**Unknown over wrong, enforced in code as well as in the prompt.** A value becomes `extracted` only if it passes the catalog's validation, has a catalog confidence level and is grounded. Every downgrade writes a note saying why, so nothing is lost silently. The prompt states the scoring logic plainly ("a wrong value is worse than an empty one") and defines high, medium and low.
+
+**The catalog is the only source of field knowledge.** The prompt's field section is rendered from the catalog (ids, labels, types, options, validation, guidance), the validator is driven by the catalog's types and validation keys, and the UI renders from `GET /api/catalog`. No field id appears in Java or TypeScript source. Tests add a field and tighten a rule in memory and check the prompt, the output and the UI follow.
+
+**One call per document, no chunking.** The longest document (D08) is about 12,700 characters, roughly 4,000 tokens; one request fits comfortably and keeps all context (for example a dose that changes between pages). For much longer documents I would split by page and merge per field, preferring `conflict` when chunks disagree.
+
+**Fixtures are keyed by document id, not by prompt hash.** Replay must still run after a catalog change, which changes the prompt. Each fixture holds the raw request and response bodies and the reply text. Replay runs the same parse, validation and grounding code as live extraction, so it reproduces `out/` exactly (a test checks this for every committed output).
+
+**Rate limits.** A minimum gap between requests (7 s by default, under free-tier requests-per-minute limits), exponential backoff on 429 and 5xx with the provider's `Retry-After` or `retryDelay` hint when given, and an immediate stop on a daily-quota 429 because waiting minutes will not help. During the recorded run Gemini returned several 503s for D06 and D07; the backoff absorbed them.
+
+**Provider behind an interface.** `LlmClient` with a Gemini client and an OpenAI-compatible client; the provider, model, base URL and key are configuration. The key is sent in a header only, so it cannot reach a URL, a log line or a fixture.
+
+**Prompt iteration.** The first D04 run quoted only `"mg"` for the dose unit. The grounding step rejected the two-character quote, which left a dose value without its unit, scored as wrong. I added one rule to the prompt (quotes carry context: "50 mg tablets", not "mg") and re-recorded D04. The other fixtures were recorded with the earlier prompt, which differs only in that sentence; each fixture contains the exact prompt it was produced with.
+
+## What is missing
+
+- **Stretch items:** not done (stretch documents, duplicates, persisted review actions with PATCH). The pipeline does already flag a document with no text layer (such as S03, image-only) as `unsupported_format` with no cases, and runs on another folder with `--caseintake.documents=../documents/stretch`, but I have not recorded or committed outputs for the stretch set.
+- **Reviewer edits are local.** The UI lets a reviewer change a value and marks it "Edited", but edits live in the browser session only; there is no PATCH endpoint.
+- **Conflict fields have no provenance**, as the schema requires; the candidate values and where they appear are in the note, but they are not highlighted in the document.
+- **Rule for `none` standing alone** in a multi-select is in the catalog's guidance text only, not in a validation key, so the validator does not enforce it. The prompt carries it through the guidance.
+
+## How I used AI tools
+
+<!-- TODO(Yashi): rewrite this section in your own words before submitting. -->
+
+I used **Claude Code** (Claude Opus) in the terminal for most of the code, the design of the screen and these notes. How I worked with it:
+
+1. I gave it the brief, glossary, catalog, schemas, checker and documents and asked it to explain the task and the scoring before writing anything; we agreed the architecture (one Spring Boot app with a pipeline mode and a server mode, quotes located in Java, fixtures keyed by document id) before any code.
+2. It wrote the code in small steps, each committed separately, and I reviewed each step. It ran the checker after each pipeline change and the tests before each commit.
+3. Things the AI got wrong that we caught and fixed: a test that compared JSON number types rather than values; a server that did not start because Spring resolved relative paths as web resources (found only by starting the real server; a real-server test now covers it); a key check that was quoted wrongly and checked nothing; and the one-word quote problem in D04 above.
+4. I kept the API key out of the conversation: I set it as an environment variable myself, and each commit was checked for it in files and in history.
+
+The prompt I gave the AI for the UI design is in [docs/ui-design-prompt.md](docs/ui-design-prompt.md).
