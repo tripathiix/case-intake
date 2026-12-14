@@ -1,0 +1,4 @@
+# Character offsets in out/ refer to the .txt files byte-for-byte: never convert line endings.
+* text=auto eol=lf
+*.pdf binary
+*.cmd text eol=crlf
