@@ -5,7 +5,90 @@
 `python tools/check.py --catalog catalog/field_catalog.json --answers answers --out out --docs documents`, output as is:
 
 ```
-{{CHECKER}}
+
+=== D01 ===
+  -- answer case 0 'Mrs M.K.' -> output case 0
+     ok patient_initials              +1.0  ok
+     ok patient_age_years             +1.0  ok
+     ok patient_sex                   +1.0  ok
+     ok suspect_drug_name             +1.0  ok
+     ok suspect_drug_route            +1.0  ok
+     ok suspect_drug_start_date       +1.0  ok
+     ok event_terms                   +1.0  ok
+     ok event_onset_date              +1.0  ok
+     ok event_outcome                 +1.0  ok
+     ok seriousness_criteria          +1.0  ok
+     ok reporter_type                 +1.0  ok
+     ok report_date                   +1.0  ok
+     ok country                       +1.0  ok
+     ok concomitant_drugs             +1.0  ok
+     ok dose                          +2.0  ok
+  D01: 16.0 / 16
+
+=== D02 ===
+  -- answer case 0 'Mr J.T.O.' -> output case 0
+     ok patient_initials              +1.0  ok
+     ok patient_age_years             +1.0  ok
+     ok patient_sex                   +1.0  ok
+     ok suspect_drug_name             +1.0  ok
+     ok suspect_drug_route            +1.0  ok
+     ok suspect_drug_start_date       +1.0  ok
+     ok event_terms                   +1.0  ok
+     ok event_onset_date              +1.0  ok
+     ok event_outcome                 +1.0  ok
+     ok seriousness_criteria          +1.0  ok
+     ok reporter_type                 +1.0  ok
+     ok report_date                   +1.0  ok
+     ok country                       +1.0  ok
+     ok concomitant_drugs             +1.0  ok
+     ok dose                          +2.0  ok
+  D02: 16.0 / 16
+
+=== D03 ===
+  -- answer case 0 'Patient (initials withheld)' -> output case 0
+     ok patient_initials              +1.0  unknown as expected
+     ok patient_age_years             +1.0  ok
+     ok patient_sex                   +1.0  ok
+     ok suspect_drug_name             +1.0  ok
+     ok suspect_drug_route            +1.0  ok
+     ok suspect_drug_start_date       +1.0  ok
+     ok event_terms                   +1.0  ok
+     ok event_onset_date              +1.0  ok
+     ok event_outcome                 +1.0  ok
+     ok seriousness_criteria          +1.0  ok
+     ok reporter_type                 +1.0  ok
+     ok report_date                   +1.0  ok
+     ok country                       +1.0  ok
+     ok concomitant_drugs             +1.0  ok
+     ok dose                          +2.0  ok
+  D03: 16.0 / 16
+
+=== D05 ===
+  -- answer case 0 'Mr D.L.' -> output case 0
+     ok patient_initials              +1.0  ok
+     ok patient_age_years             +1.0  conflict flagged
+     ok patient_sex                   +1.0  ok
+     ok suspect_drug_name             +1.0  ok
+     ok suspect_drug_route            +1.0  ok
+     ok suspect_drug_start_date       +1.0  ok
+     ok event_terms                   +1.0  ok
+     ok event_onset_date              +1.0  ok
+     ok event_outcome                 +1.0  ok
+     ok seriousness_criteria          +1.0  ok
+     ok reporter_type                 +1.0  ok
+     ok report_date                   +1.0  ok
+     ok country                       +1.0  ok
+     ok concomitant_drugs             +1.0  ok
+     ok dose                          +2.0  ok
+  D05: 16.0 / 16
+
+================ SUMMARY ================
+Documents scored:      4
+Field points:          64.0 / 64  (100.0%)
+Wrong at confidence:   high 0   medium 0   low 0
+Unknown, answer had one: 0
+Case-count errors:     0
+Provenance:            62 of 62 extracted fields grounded (100.0%)
 ```
 
 ## The four documents without answers
