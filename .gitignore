@@ -1,0 +1,15 @@
+# secrets
+.env
+.env.*
+*.key
+application-local.*
+
+# build
+backend/target/
+ui/node_modules/
+ui/dist/
+*.log
+.idea/
+.vscode/
+*.iml
+__pycache__/
