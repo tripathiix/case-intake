@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     port: 5173,
     // The UI talks to the Spring Boot API only, through this proxy.
-    proxy: { '/api': 'http://localhost:8080' },
+    proxy: { '/api': `http://localhost:${process.env.BACKEND_PORT ?? 8787}` },
   },
   test: {
     environment: 'jsdom',
