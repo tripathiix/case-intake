@@ -40,6 +40,7 @@ class ReplayReproducesOutputTest {
         }
         return Files.list(out)
                 .filter(p -> p.getFileName().toString().endsWith(".json"))
+                .filter(p -> !p.getFileName().toString().equals("duplicates.json"))
                 .sorted()
                 .map(committed -> {
                     String id = committed.getFileName().toString().replace(".json", "");

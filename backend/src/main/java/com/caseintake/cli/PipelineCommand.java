@@ -5,6 +5,7 @@ import com.caseintake.catalog.CatalogLoader;
 import com.caseintake.config.AppProperties;
 import com.caseintake.documents.DocumentFolder;
 import com.caseintake.documents.SourceDocument;
+import com.caseintake.duplicates.DuplicateService;
 import com.caseintake.extraction.ExtractionPipeline;
 import com.caseintake.extraction.OutputStore;
 import com.caseintake.extraction.model.ExtractionOutput;
@@ -27,7 +28,8 @@ import java.util.List;
 /**
  * The pipeline command. Runs when the application starts with --mode=extract (live model, records fixtures)
  * or --mode=replay (fixtures only, no network). Optional --only=D01,D02 limits the documents.
- * Writes out/&lt;id&gt;.json for each document and exits non-zero if any document failed.
+ * Writes out/&lt;id&gt;.json for each document, then out/duplicates.json over every document that has an output,
+ * and exits non-zero if any document failed.
  */
 @Component
 @ConditionalOnExpression("'${mode:server}' != 'server'")
@@ -43,15 +45,17 @@ public class PipelineCommand implements ApplicationRunner, ExitCodeGenerator {
     private final ExtractionPipeline pipeline;
     private final LlmClientFactory llmFactory;
     private final ObjectMapper mapper;
+    private final DuplicateService duplicates;
     private int exitCode;
 
     public PipelineCommand(AppProperties properties, CatalogLoader catalogLoader, ExtractionPipeline pipeline,
-                           LlmClientFactory llmFactory, ObjectMapper mapper) {
+                           LlmClientFactory llmFactory, ObjectMapper mapper, DuplicateService duplicates) {
         this.properties = properties;
         this.catalogLoader = catalogLoader;
         this.pipeline = pipeline;
         this.llmFactory = llmFactory;
         this.mapper = mapper;
+        this.duplicates = duplicates;
     }
 
     @Override
@@ -86,6 +90,7 @@ public class PipelineCommand implements ApplicationRunner, ExitCodeGenerator {
                 log.error("{}: FAILED: {}", id, e.getMessage());
             }
         }
+        log.info("Duplicates: {} group(s) written to {}", duplicates.file().path("groups").size(), duplicates.write());
         if (!failed.isEmpty()) {
             log.error("{} of {} document(s) failed: {}", failed.size(), ids.size(), failed);
             exitCode = 1;

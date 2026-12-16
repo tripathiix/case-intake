@@ -21,6 +21,8 @@ cd backend && ./mvnw spring-boot:run      # API on http://localhost:8787
 cd ui && npm ci && npm run dev            # UI on http://localhost:5173
 ```
 
+On the screen: click a field to highlight its quote, or a highlighted quote to select its field. Accept, reject, edit or undo each field; decisions are saved in `reviews/`. Keyboard: `j`/`k` next and previous field, `a` accept, `r` reject, `u` undo. "Needs attention" shows the risky fields not reviewed yet. A document that duplicates another shows a banner that opens both side by side.
+
 ## Rebuild `out/` from the recordings (no key, no network)
 
 ```bash
@@ -38,13 +40,13 @@ Provider and model used: **Google Gemini, `gemini-3.8-flash`** (free tier), temp
 export GEMINI_API_KEY=...                      # never committed; read from the environment only
 cd backend
 ./mvnw -q -DskipTests package
-java -jar target/case-intake-0.0.1-SNAPSHOT.jar --mode=extract                 # every document in documents/
+java -jar target/case-intake-0.0.1-SNAPSHOT.jar --mode=extract                 # every document, stretch/ included
 java -jar target/case-intake-0.0.1-SNAPSHOT.jar --mode=extract --only=D04      # some documents
-java -jar target/case-intake-0.0.1-SNAPSHOT.jar --mode=extract \
-     --caseintake.documents=../documents/stretch                               # another folder
 ```
 
-Each call is recorded to `fixtures/<DOCUMENT_ID>.json` (the API key travels only in a request header and is never written).
+A new document: drop `D09.txt` into `documents/` (or a subfolder) and run with `--only=D09`. It appears in the UI on refresh.
+
+Each call is recorded to `fixtures/<DOCUMENT_ID>.json` (the API key travels only in a request header and is never written). After every run the pipeline also rewrites `out/duplicates.json` from all outputs.
 
 Switching provider is configuration only:
 
@@ -71,9 +73,12 @@ python tools/check.py --catalog catalog/field_catalog.json --answers answers --o
 backend/    Spring Boot: pipeline command (--mode=extract|replay) and REST API (default)
   catalog/      catalog loading and validation          extraction/  prompt, parsing, grounding, assembly
   llm/          provider clients, rate limits, fixtures documents/   reading the documents folder
-  api/          GET /api/catalog, /api/documents, /api/documents/{id}
+  review/       reviewer decisions (reviews/<id>.json)   duplicates/  same case in two documents
+  api/          GET /api/catalog, /api/documents, /api/documents/{id}, /api/duplicates
+                PATCH /api/documents/{id}/cases/{caseIndex}/fields/{fieldId}  {"decision": "accepted"|"rejected"|"edited"|"pending", "value"}
 ui/         React 19 + TypeScript review screen (Vite)
 catalog/ documents/ schema/ answers/ tools/   exercise material
-fixtures/   recorded model exchanges            out/   outputs for D01–D08
+fixtures/   recorded model exchanges            out/   outputs for D01–D08, S01–S04, and duplicates.json
+reviews/    reviewer decisions (git-ignored, created when you review)
 docs/       the brief, glossary and the UI design prompt
 ```

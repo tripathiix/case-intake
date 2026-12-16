@@ -1,4 +1,4 @@
-import type { Catalog, Decision, DocumentDetail, DocumentSummary, Reviews } from './types';
+import type { Catalog, Decision, DocumentDetail, DocumentSummary, DuplicatePair, Reviews } from './types';
 
 /** The UI talks to the backend only through these calls. */
 
@@ -24,6 +24,7 @@ export const api = {
   catalog: () => request<Catalog>('/api/catalog'),
   documents: () => request<DocumentSummary[]>('/api/documents'),
   document: (id: string) => request<DocumentDetail>(`/api/documents/${encodeURIComponent(id)}`),
+  duplicates: () => request<DuplicatePair[]>('/api/duplicates'),
   review: (id: string, caseIndex: number, fieldId: string, action: ReviewAction) =>
     request<Reviews>(
       `/api/documents/${encodeURIComponent(id)}/cases/${caseIndex}/fields/${encodeURIComponent(fieldId)}`,

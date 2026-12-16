@@ -88,3 +88,16 @@ export interface DocumentDetail {
   extraction: Extraction | null;
   reviews: Reviews;
 }
+
+export type MatchKind = 'SAME' | 'DIFFERENT' | 'NOT_COMPARABLE';
+
+/** Two documents that describe the same case, compared field by field in catalog order. */
+export interface DuplicatePair {
+  leftDocument: string;
+  leftCase: number;
+  rightDocument: string;
+  rightCase: number;
+  compared: number;
+  agreed: number;
+  fields: { fieldId: string; label: string; left: FieldResult; right: FieldResult; match: MatchKind }[];
+}

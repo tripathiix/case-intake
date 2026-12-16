@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
-import type { Catalog, DocumentDetail, DocumentSummary, Reviews } from './types';
+import type { Catalog, DocumentDetail, DocumentSummary, DuplicatePair, Reviews } from './types';
 
 /** A catalog made up for the test: the UI must render whatever the catalog says. */
 const catalog: Catalog = {
@@ -46,8 +46,16 @@ const details: Record<string, DocumentDetail> = {
   A2: { id: 'A2', title: 'Complaint only', text: 'A damaged bottle.', reviews: {}, extraction: { document_id: 'A2', catalog_version: '9.9', flags: ['no_adverse_event'], cases: [] } },
 };
 
+const duplicates: DuplicatePair[] = [{
+  leftDocument: 'A1', leftCase: 0, rightDocument: 'A2', rightCase: 0, compared: 2, agreed: 1,
+  fields: [
+    { fieldId: 'colour', label: 'Favourite colour', left: { status: 'extracted', value: 'b' }, right: { status: 'extracted', value: 'b' }, match: 'SAME' },
+    { fieldId: 'seen_on', label: 'Seen on', left: { status: 'extracted', value: '2026-05-02' }, right: { status: 'extracted', value: '2026-06-01' }, match: 'DIFFERENT' },
+  ],
+}];
+
 /** A fake backend, including PATCH for reviews. A "edited" value of 'r' is refused, to test the error path. */
-function mockApi(fail = false) {
+function mockApi(fail = false, dups: DuplicatePair[] = []) {
   const reviews: Reviews = {};
   const calls: { url: string; body: unknown }[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -65,6 +73,7 @@ function mockApi(fail = false) {
       return new Response(JSON.stringify(reviews), { status: 200 });
     }
     const body = url === '/api/catalog' ? catalog
+      : url === '/api/duplicates' ? dups
       : url === '/api/documents' ? documents
       : details[url.split('/').pop()!];
     return new Response(JSON.stringify(body), { status: 200 });
@@ -158,6 +167,18 @@ describe('review screen', () => {
     expect(row('Size')).toHaveClass('selected');
     await userEvent.keyboard('u');
     expect(calls.at(-1)).toEqual({ url: '/api/documents/A1/cases/0/fields/size', body: { decision: 'pending' } });
+  });
+
+  it('flags a duplicate and compares the two documents side by side', async () => {
+    mockApi(false, duplicates);
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: /possible duplicate of A2/i }));
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('Match')).toBeInTheDocument();
+    expect(within(table).getByText('Differs')).toBeInTheDocument();
+    expect(await screen.findByText('A damaged bottle.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close comparison' }));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('shows a deliberate empty state for a document with no case', async () => {

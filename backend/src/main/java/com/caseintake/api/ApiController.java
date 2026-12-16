@@ -2,6 +2,8 @@ package com.caseintake.api;
 
 import com.caseintake.catalog.CatalogLoader;
 import com.caseintake.config.AppProperties;
+import com.caseintake.duplicates.DuplicateFinder;
+import com.caseintake.duplicates.DuplicateService;
 import com.caseintake.review.ReviewService;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.http.HttpStatus;
@@ -27,12 +29,21 @@ public class ApiController {
     private final AppProperties properties;
     private final DocumentService documents;
     private final ReviewService reviews;
+    private final DuplicateService duplicates;
 
-    public ApiController(CatalogLoader catalogLoader, AppProperties properties, DocumentService documents, ReviewService reviews) {
+    public ApiController(CatalogLoader catalogLoader, AppProperties properties, DocumentService documents, ReviewService reviews,
+                         DuplicateService duplicates) {
         this.catalogLoader = catalogLoader;
         this.properties = properties;
         this.documents = documents;
         this.reviews = reviews;
+        this.duplicates = duplicates;
+    }
+
+    /** Documents that describe the same case, each pair with its field-by-field comparison. */
+    @GetMapping("/duplicates")
+    public List<DuplicateFinder.Pair> duplicates() {
+        return duplicates.pairs();
     }
 
     /** The catalog as the UI renders it. Loaded through the same checks the pipeline uses. */

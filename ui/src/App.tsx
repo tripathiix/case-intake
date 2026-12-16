@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type ReviewAction } from './api';
-import type { Catalog, DocumentDetail, DocumentSummary, Reviews } from './types';
+import type { Catalog, DocumentDetail, DocumentSummary, DuplicatePair, Reviews } from './types';
 import { orderedFields, spansOf } from './review';
+import { CompareView } from './components/CompareView';
 import { DocumentList } from './components/DocumentList';
 import { DocumentView } from './components/DocumentView';
 import { FieldPanel } from './components/FieldPanel';
@@ -18,7 +19,8 @@ function reviewedCount(reviews: Reviews, catalog: Catalog): number {
 }
 
 export default function App() {
-  const [boot, setBoot] = useState<Load<{ catalog: Catalog; documents: DocumentSummary[] }>>({ state: 'loading' });
+  const [boot, setBoot] = useState<Load<{ catalog: Catalog; documents: DocumentSummary[]; duplicates: DuplicatePair[] }>>({ state: 'loading' });
+  const [comparing, setComparing] = useState<DuplicatePair | null>(null);
   const [docId, setDocId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Load<DocumentDetail>>({ state: 'loading' });
   const [caseIndex, setCaseIndex] = useState(0);
@@ -29,9 +31,10 @@ export default function App() {
 
   const loadBoot = useCallback(() => {
     setBoot({ state: 'loading' });
-    Promise.all([api.catalog(), api.documents()])
-      .then(([catalog, documents]) => {
-        setBoot({ state: 'ready', data: { catalog, documents } });
+    // Duplicates are optional: the screen works without them.
+    Promise.all([api.catalog(), api.documents(), api.duplicates().catch(() => [] as DuplicatePair[])])
+      .then(([catalog, documents, duplicates]) => {
+        setBoot({ state: 'ready', data: { catalog, documents, duplicates } });
         setDocId((current) => current ?? documents[0]?.id ?? null);
       })
       .catch((e) => setBoot({ state: 'error', message: errorMessage(e) }));
@@ -50,6 +53,7 @@ export default function App() {
     setCaseIndex(0);
     setFieldId(null);
     setErrors({});
+    setComparing(null);
     loadDetail(docId);
   }, [docId, loadDetail]);
 
@@ -107,6 +111,8 @@ export default function App() {
   if (boot.state === 'error') return <div className="app-state"><ErrorState message={boot.message} onRetry={loadBoot} /></div>;
 
   const labelOf = (id: string) => catalog!.fields.find((f) => f.id === id)?.label ?? id;
+  const duplicateOf = boot.data.duplicates.find((p) => p.leftDocument === docId || p.rightDocument === docId) ?? null;
+  const duplicateIds = new Set(boot.data.duplicates.flatMap((p) => [p.leftDocument, p.rightDocument]));
 
   return (
     <div className="app">
@@ -116,13 +122,14 @@ export default function App() {
           <span>Case review</span>
           <span className="brand-meta">catalog {catalog!.catalog_version}</span>
         </header>
-        <DocumentList documents={boot.data.documents} selectedId={docId} onSelect={setDocId} />
+        <DocumentList documents={boot.data.documents} duplicateIds={duplicateIds} selectedId={docId} onSelect={setDocId} />
       </aside>
 
       <main className="workspace">
         {detail.state === 'loading' && <Loading label="Loading document" />}
         {detail.state === 'error' && <ErrorState message={detail.message} onRetry={() => docId && loadDetail(docId)} />}
-        {doc && (
+        {doc && comparing && <CompareView catalog={catalog!} pair={comparing} onClose={() => setComparing(null)} />}
+        {doc && !comparing && (
           <>
             <header className="doc-header">
               <div>
@@ -132,6 +139,12 @@ export default function App() {
                   {doc.extraction?.model && <> · extracted by {doc.extraction.model}</>}
                   {doc.extraction?.flags?.map((f) => <span key={f} className="flag">{f.replaceAll('_', ' ')}</span>)}
                 </p>
+                {duplicateOf && (
+                  <button type="button" className="duplicate-banner" onClick={() => setComparing(duplicateOf)}>
+                    Possible duplicate of <b>{duplicateOf.leftDocument === doc.id ? duplicateOf.rightDocument : duplicateOf.leftDocument}</b>
+                    {' '}· {duplicateOf.agreed} of {duplicateOf.compared} fields match · Compare side by side →
+                  </button>
+                )}
               </div>
               {cases.length > 1 && (
                 <div className="case-tabs" role="tablist" aria-label="Cases">
