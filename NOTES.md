@@ -143,13 +143,25 @@ Provenance:            62 of 62 extracted fields grounded (100.0%)
 
 ## How I used AI tools
 
-<!-- TODO(Yashi): rewrite this section in your own words before submitting. -->
+I used **Claude Code** (Claude Opus) in the terminal for this whole exercise. It wrote most of the code, the tests and the first drafts of these notes. My part was to set the direction, make the decisions, check the results and decide what was good enough to ship. The commits carry a `Co-Authored-By: Claude` line, and I left it in on purpose.
 
-I used **Claude Code** (Claude Opus) in the terminal for most of the code, the design of the screen and these notes. How I worked with it:
+**How the work went**
 
-1. I gave it the brief, glossary, catalog, schemas, checker and documents and asked it to explain the task and the scoring before writing anything; we agreed the architecture (one Spring Boot app with a pipeline mode and a server mode, quotes located in Java, fixtures keyed by document id) before any code.
-2. It wrote the code in small steps, each committed separately, and I reviewed each step. It ran the checker after each pipeline change and the tests before each commit.
-3. Things the AI got wrong that we caught and fixed: a test that compared JSON number types rather than values; a server that did not start because Spring resolved relative paths as web resources (found only by starting the real server; a real-server test now covers it); a key check that was quoted wrongly and checked nothing; and the one-word quote problem in D04 above.
-4. I kept the API key out of the conversation: I set it as an environment variable myself, and each commit was checked for it in files and in history.
+1. **Understand before building.** I gave it the brief, the glossary, the catalog, the schemas, the checker and the documents, and asked it to explain the task and the scoring back to me before any code. Two things I had wrong at first: I thought I would hand the JSON to the model, when in fact the pipeline sends the report text and the catalog-built prompt, and the model sends the JSON back; and I had not seen that a wrong value costs more than an `unknown`. Once that was clear we agreed the architecture before writing code: one Spring Boot app with a pipeline mode and a server mode, the model returns quotes and Java finds the offsets, and fixtures keyed by document id so replay survives a catalog change.
+2. **Small steps, each committed.** Pipeline, then replay, then the API, then the screen, then the stretch items, each as its own commit. The AI ran the checker after every pipeline change and the tests before every commit. I looked at the results myself in the browser.
+3. **Decisions I made:**
+   - I did not ask for more time, even though I had another interview on the 15th.
+   - I chose Gemini on the free tier.
+   - Reviewer decisions are saved in `reviews/`, apart from `out/`, so replay still reproduces the model's output. That was a choice between two options the AI laid out.
+   - I asked for the review screen to go further, and for the stretch items to be done as well.
+   - Before submitting, I asked whether every API had actually been tested against a running server, not only in unit tests.
+4. **Where the AI was wrong, and how it was caught:**
+   - **Wrong values in D04.** In the first D04 run the model quoted just "mg", which was too short to ground, so the dose lost its unit. The checker exposed it, a rule was added to the prompt, and D04 was re-recorded.
+   - **The server didn't start.** Spring treated relative paths as web resources. This only showed up when we started the real server, so a test now starts it.
+   - **A test that checked nothing.** One test compared JSON number types instead of values, and the key scan was quoted wrongly and checked nothing. Both are fixed.
+   - **Found just before submitting by asking for real testing.** Replay on Windows wrote Windows line endings, so every output looked changed to git. With twelve documents the page scrolled the header off screen. A malformed request returned a different error shape. All three are fixed, and the first has a test.
+5. **The API key never left my machine.** I set it as an environment variable myself and never pasted it into the chat. Files and the git history were checked for it before pushing.
 
-The prompt I gave the AI for the UI design is in [docs/ui-design-prompt.md](docs/ui-design-prompt.md).
+**What I take from it:** the AI was fast at writing code and good at laying out choices. What it could not do by itself was know when something was really finished. Running the checker, starting the real server, cloning the repository fresh and clicking through the screen found problems that the unit tests had passed.
+
+The prompts I gave the AI for the UI design are in [docs/ui-design-prompt.md](docs/ui-design-prompt.md).

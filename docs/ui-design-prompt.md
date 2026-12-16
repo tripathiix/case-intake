@@ -25,3 +25,18 @@ Rules:
 - Loading, error and empty states are designed, not afterthoughts. A document with no reportable case says so plainly and shows the document's flags, and looks intentional.
 - Keyboard: j / k or arrow keys move between fields.
 - Quiet, dense, professional: neutral background, one accent colour, 13–14 px UI text, clear hierarchy, consistent 4 px spacing scale, subtle motion only for selection and scrolling. Accessible contrast and focus rings.
+
+---
+
+## Follow-up prompt (review actions, after the first version)
+
+After using the first version, I asked to take the screen further. The brief for that round:
+
+- Accept and Reject buttons on every field, plus Undo, saved through `PATCH /api/documents/{id}/cases/{caseIndex}/fields/{fieldId}`. Keep reviewer decisions apart from the model's output, so replay still reproduces `out/` and the model's value can be shown next to an edit.
+- An edit is a decision too: an edited value must pass the catalog's validation on the server, and a refused edit shows the reason under the field.
+- Progress per case and per document. "Needs attention" shows only the risky fields that are not reviewed yet, so the list shrinks as the reviewer works.
+- Risk at a glance in the document list: conflicts, uncertain values, values not stated.
+- Keyboard: `a` accept and `r` reject (both move to the next field), `u` undo, with a legend.
+- The conflict note in its own box. An unknown field with no note says plainly that the document does not state it.
+- Then for duplicates: a banner on a document that duplicates another, opening both side by side with the fields that match and the fields that differ.
+
