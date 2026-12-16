@@ -1,0 +1,7 @@
+{
+  "groups" : [ {
+    "document_ids" : [ "S01", "S02" ],
+    "confidence" : "medium",
+    "reason" : "13 of 16 comparable fields agree; differ: Reactions, Reporter, Report date"
+  } ]
+}
