@@ -153,13 +153,19 @@ I used **Claude Code** (Claude Opus) in the terminal for this whole exercise. It
    - I chose Gemini on the free tier.
    - Reviewer decisions are saved in `reviews/`, apart from `out/`, so replay still reproduces the model's output. That was a choice between two options the AI laid out.
    - I asked for the review screen to go further, and for the stretch items to be done as well.
-   - Before submitting, I asked whether every API had actually been tested against a running server, not only in unit tests.
 4. **Where the AI was wrong, and how it was caught:**
    - **Wrong values in D04.** In the first D04 run the model quoted just "mg", which was too short to ground, so the dose lost its unit. The checker exposed it, a rule was added to the prompt, and D04 was re-recorded.
    - **The server didn't start.** Spring treated relative paths as web resources. This only showed up when we started the real server, so a test now starts it.
    - **A test that checked nothing.** One test compared JSON number types instead of values, and the key scan was quoted wrongly and checked nothing. Both are fixed.
    - **Found just before submitting by asking for real testing.** Replay on Windows wrote Windows line endings, so every output looked changed to git. With twelve documents the page scrolled the header off screen. A malformed request returned a different error shape. All three are fixed, and the first has a test.
-5. **The API key never left my machine.** I set it as an environment variable myself and never pasted it into the chat. Files and the git history were checked for it before pushing.
+   - **Windows start-up.** `./start.sh` and `./replay.sh` need bash, so they did nothing in the default VS Code terminal on Windows (PowerShell). I added `start.cmd` and `replay.cmd` and ran both from PowerShell: the screen starts, and replay leaves `out/` unchanged.
+5. **Questions of mine that changed the result:**
+   - I asked for every step to be laid out before any code was written. We agreed the architecture and data flow first.
+   - Before submitting, I asked whether every API had really been tested. That moved the checks from unit tests to a running server and a fresh clone, which found the three bugs above.
+   - I asked whether the project really starts with one command, as the brief requires. That found the Windows start-up gap above.
+6. **The API key never left my machine.** I set it as an environment variable myself and never pasted it into the chat. Files and the git history were checked for it before pushing.
+
+**Where I would not trust it alone:** a confidence level is the model's own opinion of its answer, not proof. Every value is therefore grounded in a quote at exact positions, checked against the catalog, and shown next to its source so a reviewer can confirm it.
 
 **What I take from it:** the AI was fast at writing code and good at laying out choices. What it could not do by itself was know when something was really finished. Running the checker, starting the real server, cloning the repository fresh and clicking through the screen found problems that the unit tests had passed.
 
