@@ -34,6 +34,8 @@ On the screen: click a field to highlight its quote, or a highlighted quote to s
 ./replay.sh path/to/catalog.json   # with another catalog
 ```
 
+On Windows without bash: `.\replay.cmd` or `.\replay.cmd path\to\catalog.json`. Afterwards `git status` shows no change in `out/`.
+
 With a changed catalog, recorded values are re-checked against it. A value that no longer passes, or a field the recordings do not cover (for example a newly added one), comes out `unknown` with a note that says why.
 
 ## Run the pipeline against the model
@@ -47,6 +49,8 @@ cd backend
 java -jar target/case-intake-0.0.1-SNAPSHOT.jar --mode=extract                 # every document, stretch/ included
 java -jar target/case-intake-0.0.1-SNAPSHOT.jar --mode=extract --only=D04      # some documents
 ```
+
+In PowerShell, set the key with `$env:GEMINI_API_KEY = "..."` and build with `.\mvnw.cmd -q -DskipTests package`; the `java -jar` lines are the same.
 
 A new document: drop `D09.txt` into `documents/` (or a subfolder) and run with `--only=D09`. It appears in the UI on refresh.
 
@@ -65,7 +69,7 @@ Switching provider is configuration only:
 ## Tests (offline)
 
 ```bash
-cd backend && ./mvnw test            # pipeline, catalog changes, replay = committed out/, API, real server
+cd backend && ./mvnw test            # (.\mvnw.cmd test in PowerShell) pipeline, catalog changes, replay = committed out/, API, real server
 cd ui && npm test                    # review screen with a made-up catalog
 cd ui && npx tsc --noEmit            # type check
 python tools/check.py --catalog catalog/field_catalog.json --answers answers --out out --docs documents
