@@ -6,13 +6,17 @@ Design decisions, results and how AI tools were used: [NOTES.md](NOTES.md).
 
 ## Start the review screen (no API key needed)
 
-Requirements: Java 21, Node 20+, bash (Git Bash on Windows).
+Requirements: Java 21, Node 20+.
 
 ```bash
-./start.sh
+./start.sh          # macOS, Linux, or Git Bash on Windows
 ```
 
-Then open **http://localhost:5173**. This builds and starts the backend on port 8787, serving the committed `out/` and `documents/`, and starts the UI. Set `BACKEND_PORT` to use another port.
+```powershell
+.\start.cmd         # Windows: PowerShell, cmd, or the default VS Code terminal
+```
+
+Then open **http://localhost:5173**. Ctrl+C stops both. This builds and starts the backend on port 8787, serving the committed `out/` and `documents/`, and starts the UI. Set `BACKEND_PORT` to use another port.
 
 If you prefer two terminals:
 
