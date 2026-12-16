@@ -129,10 +129,14 @@ Provenance:            62 of 62 extracted fields grounded (100.0%)
 
 **Prompt iteration.** The first D04 run quoted only `"mg"` for the dose unit. The grounding step rejected the two-character quote, which left a dose value without its unit, scored as wrong. I added one rule to the prompt (quotes carry context: "50 mg tablets", not "mg") and re-recorded D04. The other fixtures were recorded with the earlier prompt, which differs only in that sentence; each fixture contains the exact prompt it was produced with.
 
+## Stretch items
+
+- **Review actions: done.** Accept, reject, edit or undo each field over `PATCH /api/documents/{id}/cases/{caseIndex}/fields/{fieldId}` with `{"decision": "accepted" | "rejected" | "edited" | "pending", "value": ...}`. An edited value goes through the same catalog validation as a model value; a refused edit returns 400 and the UI shows the reason under the field. Decisions are stored in `reviews/<id>.json`, **apart from `out/`**: the model's output is never overwritten, so `replay.sh` still reproduces `out/`, and the UI can show the model's value next to the reviewer's edit. Edited values look different (purple edge and badge, model value struck through underneath). Progress per case and per document; the document list also shows conflict, uncertain and not-stated counts. `reviews/` is git-ignored: it is a reviewer's working state, not part of the submission.
+- **Quote to field, and keyboard: done.** Clicking a highlighted quote selects its field. `j`/`k` move between fields, `a` accepts, `r` rejects (both move to the next field), `u` undoes.
+- **Stretch documents and duplicates: not done.** The pipeline already flags a document with no text layer (such as S03, image-only) as `unsupported_format` with no cases, and runs on another folder with `--caseintake.documents=../documents/stretch`, but I have not recorded or committed outputs for the stretch set, so duplicates across the twelve documents are not detected.
+
 ## What is missing
 
-- **Stretch items:** not done (stretch documents, duplicates, persisted review actions with PATCH). The pipeline does already flag a document with no text layer (such as S03, image-only) as `unsupported_format` with no cases, and runs on another folder with `--caseintake.documents=../documents/stretch`, but I have not recorded or committed outputs for the stretch set.
-- **Reviewer edits are local.** The UI lets a reviewer change a value and marks it "Edited", but edits live in the browser session only; there is no PATCH endpoint.
 - **Conflict fields have no provenance**, as the schema requires; the candidate values and where they appear are in the note, but they are not highlighted in the document.
 - **Rule for `none` standing alone** in a multi-select is in the catalog's guidance text only, not in a validation key, so the validator does not enforce it. The prompt carries it through the guidance.
 
