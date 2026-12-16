@@ -51,7 +51,7 @@ button, input, select { font: inherit; color: inherit; }
 .pad { padding: var(--s4); }
 
 /* Layout */
-.app { display: grid; grid-template-columns: 264px 1fr; height: 100%; }
+.app { display: grid; grid-template-columns: 264px 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; }
 .app-state { display: grid; place-items: center; height: 100%; }
 .rail { background: var(--rail); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -64,7 +64,8 @@ button, input, select { font: inherit; color: inherit; }
 .brand { display: flex; align-items: center; gap: var(--s2); padding: var(--s4); font-weight: 650; letter-spacing: -0.01em; border-bottom: 1px solid var(--line); }
 .brand-mark { color: var(--accent); }
 .brand-meta { margin-left: auto; font-weight: 400; font-size: 12px; color: var(--ink-3); }
-.doc-list { list-style: none; margin: 0; padding: var(--s2); overflow: auto; }
+.rail > nav { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.doc-list { list-style: none; margin: 0; padding: var(--s2); overflow: auto; flex: 1; min-height: 0; }
 .doc { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: var(--s2) var(--s3); border: 1px solid transparent; border-radius: var(--radius); background: none; cursor: pointer; transition: background 120ms; }
 .doc:hover { background: rgba(0, 0, 0, 0.035); }
 .doc.selected { background: var(--panel); border-color: var(--line); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
@@ -200,7 +201,7 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border-radius
 .risk-pill-duplicate { background: var(--edited-soft, #f1ebfb); color: var(--edited); }
 .duplicate-banner { display: block; margin-top: var(--s2); padding: 6px 12px; border-radius: var(--radius); border: 1px solid var(--edited); background: var(--edited-soft, #f1ebfb); color: var(--edited); font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; }
 .duplicate-banner:hover { background: #e8ddf8; }
-.compare { overflow: auto; padding: var(--s4) var(--s5) var(--s6); }
+.compare { flex: 1; min-height: 0; overflow: auto; padding: var(--s4) var(--s5) var(--s6); }
 .compare-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s4); }
 .compare-head h1 { margin: 0 0 4px; font-size: 20px; }
 .compare-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
