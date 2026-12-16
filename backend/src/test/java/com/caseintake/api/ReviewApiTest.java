@@ -79,6 +79,17 @@ class ReviewApiTest {
     }
 
     @Test
+    void aMalformedRequestGetsAJsonError() throws Exception {
+        String field = anyFieldOfType("coded");
+        mvc.perform(patch(FIELD + field).contentType(MediaType.APPLICATION_JSON).content("hello"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", containsString("must be JSON")));
+        mvc.perform(patch("/api/documents/D01/cases/one/fields/" + field).contentType(MediaType.APPLICATION_JSON).content("{\"decision\":\"accepted\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", containsString("caseIndex")));
+    }
+
+    @Test
     void unknownFieldCaseOrDecisionIsRejected() throws Exception {
         mvc.perform(patch(FIELD + "no_such_field").contentType(MediaType.APPLICATION_JSON).content("{\"decision\":\"accepted\"}"))
                 .andExpect(status().isNotFound());
