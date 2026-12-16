@@ -150,7 +150,6 @@ I used **Claude Code** (Claude Opus) in the terminal for this whole exercise. It
 1. **Understand before building.** I gave it the brief, the glossary, the catalog, the schemas, the checker and the documents, and asked it to explain the task and the scoring back to me before any code. Two things I had wrong at first: I thought I would hand the JSON to the model, when in fact the pipeline sends the report text and the catalog-built prompt, and the model sends the JSON back; and I had not seen that a wrong value costs more than an `unknown`. Once that was clear we agreed the architecture before writing code: one Spring Boot app with a pipeline mode and a server mode, the model returns quotes and Java finds the offsets, and fixtures keyed by document id so replay survives a catalog change.
 2. **Small steps, each committed.** Pipeline, then replay, then the API, then the screen, then the stretch items, each as its own commit. The AI ran the checker after every pipeline change and the tests before every commit. I looked at the results myself in the browser.
 3. **Decisions I made:**
-   - I did not ask for more time, even though I had another interview on the 15th.
    - I chose Gemini on the free tier.
    - Reviewer decisions are saved in `reviews/`, apart from `out/`, so replay still reproduces the model's output. That was a choice between two options the AI laid out.
    - I asked for the review screen to go further, and for the stretch items to be done as well.
