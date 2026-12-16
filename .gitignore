@@ -13,3 +13,6 @@ ui/dist/
 .vscode/
 *.iml
 __pycache__/
+
+# reviewer decisions made in the UI (local state, not part of the submission)
+reviews/

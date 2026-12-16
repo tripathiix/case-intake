@@ -7,7 +7,7 @@ import java.time.Duration;
 
 /** Paths and model settings, from application.properties, the environment or the command line. */
 @ConfigurationProperties(prefix = "caseintake")
-public record AppProperties(Path catalog, Path documents, Path out, Path fixtures, Llm llm) {
+public record AppProperties(Path catalog, Path documents, Path out, Path fixtures, Path reviews, Llm llm) {
 
     /**
      * @param provider    which client to use: gemini, or openai for any OpenAI-compatible endpoint
