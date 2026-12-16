@@ -1,9 +1,9 @@
-import type { Catalog, DocumentDetail, DocumentSummary } from './types';
+import type { Catalog, Decision, DocumentDetail, DocumentSummary, Reviews } from './types';
 
-/** The UI talks to the backend only through these three calls. */
+/** The UI talks to the backend only through these calls. */
 
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path, { headers: { Accept: 'application/json' } });
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, { ...init, headers: { Accept: 'application/json', ...init?.headers } });
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`;
     try {
@@ -17,8 +17,16 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** "pending" clears an earlier decision. */
+export type ReviewAction = { decision: Decision | 'pending'; value?: unknown };
+
 export const api = {
-  catalog: () => getJson<Catalog>('/api/catalog'),
-  documents: () => getJson<DocumentSummary[]>('/api/documents'),
-  document: (id: string) => getJson<DocumentDetail>(`/api/documents/${encodeURIComponent(id)}`),
+  catalog: () => request<Catalog>('/api/catalog'),
+  documents: () => request<DocumentSummary[]>('/api/documents'),
+  document: (id: string) => request<DocumentDetail>(`/api/documents/${encodeURIComponent(id)}`),
+  review: (id: string, caseIndex: number, fieldId: string, action: ReviewAction) =>
+    request<Reviews>(
+      `/api/documents/${encodeURIComponent(id)}/cases/${caseIndex}/fields/${encodeURIComponent(fieldId)}`,
+      { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action) },
+    ),
 };

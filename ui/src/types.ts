@@ -61,11 +61,30 @@ export interface DocumentSummary {
   caseCount: number;
   flags: string[];
   processed: boolean;
+  /** Catalog fields over all cases, and how many of them are reviewed, in conflict, unknown or below top confidence. */
+  fieldCount: number;
+  reviewedCount: number;
+  conflictCount: number;
+  unknownCount: number;
+  uncertainCount: number;
 }
+
+export type Decision = 'accepted' | 'rejected' | 'edited';
+
+export interface Review {
+  decision: Decision;
+  /** The reviewer's value, present when the decision is "edited". */
+  value?: unknown;
+  reviewed_at: string;
+}
+
+/** Reviewer decisions keyed by case index, then field id. */
+export type Reviews = Record<string, Record<string, Review>>;
 
 export interface DocumentDetail {
   id: string;
   title: string;
   text: string | null;
   extraction: Extraction | null;
+  reviews: Reviews;
 }
