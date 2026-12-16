@@ -1,8 +1,8 @@
 package com.caseintake.review;
 
+import com.caseintake.json.JsonFiles;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
@@ -27,7 +27,7 @@ public class ReviewStore {
 
     public ReviewStore(Path dir, ObjectMapper mapper, Clock clock) {
         this.dir = dir;
-        this.mapper = mapper.copy().enable(SerializationFeature.INDENT_OUTPUT);
+        this.mapper = JsonFiles.prettyMapper(mapper);
         this.clock = clock;
     }
 

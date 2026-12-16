@@ -1,5 +1,6 @@
 package com.caseintake.duplicates;
 
+import com.caseintake.json.JsonFiles;
 import com.caseintake.catalog.Catalog;
 import com.caseintake.catalog.CatalogLoader;
 import com.caseintake.config.AppProperties;
@@ -7,7 +8,6 @@ import com.caseintake.documents.DocumentFolder;
 import com.caseintake.extraction.OutputStore;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Service;
@@ -63,7 +63,7 @@ public class DuplicateService {
         Path path = properties.out().resolve(FILE);
         try {
             Files.createDirectories(properties.out());
-            mapper.copy().enable(SerializationFeature.INDENT_OUTPUT).writeValue(path.toFile(), file());
+            JsonFiles.prettyMapper(mapper).writeValue(path.toFile(), file());
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot write " + path, e);
         }

@@ -1,9 +1,9 @@
 package com.caseintake.extraction;
 
+import com.caseintake.json.JsonFiles;
 import com.caseintake.extraction.model.ExtractionOutput;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -19,7 +19,7 @@ public class OutputStore {
 
     public OutputStore(Path dir, ObjectMapper mapper) {
         this.dir = dir;
-        this.mapper = mapper.copy().enable(SerializationFeature.INDENT_OUTPUT);
+        this.mapper = JsonFiles.prettyMapper(mapper);
     }
 
     public Path write(ExtractionOutput output) {

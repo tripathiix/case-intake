@@ -1,8 +1,8 @@
 package com.caseintake.llm;
 
+import com.caseintake.json.JsonFiles;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
@@ -25,7 +25,7 @@ public class FixtureStore {
 
     public FixtureStore(Path dir, ObjectMapper mapper) {
         this.dir = dir;
-        this.mapper = mapper.copy().enable(SerializationFeature.INDENT_OUTPUT);
+        this.mapper = JsonFiles.prettyMapper(mapper);
     }
 
     public Path pathFor(String documentId) {
